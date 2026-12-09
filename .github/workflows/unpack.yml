@@ -1,0 +1,30 @@
+name: Unpack upload
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  unpack:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: Unpack the uploaded zip into the repo
+        run: |
+          ls -la tukang-kunci-kit.zip
+          unzip -o tukang-kunci-kit.zip
+          rm tukang-kunci-kit.zip
+          test -f src/videos/16_tukang_kunci/timeline.ts && echo "story OK" || (echo "story MISSING"; exit 1)
+          test -f public/16_tukang_kunci/vo_track.mp3 && echo "vo_track OK" || (echo "vo_track MISSING"; exit 1)
+      - name: Commit the unpacked tree (never workflow files)
+        run: |
+          git config user.name "tukang-kunci-kit-upload"
+          git config user.email "upload@local"
+          git add -A
+          git reset -q .github/workflows/render-tukang-kunci.yml 2>/dev/null || true
+          git checkout -- .github/workflows/render-tukang-kunci.yml 2>/dev/null || true
+          git commit -m "Stock KIT batch2 (16_tukang_kunci)" || echo "nothing to commit"
+          git push
